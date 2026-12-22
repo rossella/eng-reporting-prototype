@@ -84,6 +84,29 @@ simulated share. Turn the overlay off with `overlay.enabled: false` in the mappi
 When Jira carries a bucket (Initiative via Parent Link), a work type and estimates, the overlay is replaced by
 those fields (`classify.py` already reads them); dashboards do not change.
 
+## How new work vs. maintenance is decided
+The classifier takes the first signal that applies (`classify.py`, `github.py`):
+1. **GitHub PR label:** `new-work`, `feature`, `enhancement` = new; `maintenance`, `ktlo`, `bug`, `security` = maintenance.
+2. **PR title prefix** (conventional commits), if there is no label: `feat:`/`feature:` = new;
+   `fix:`, `chore:`, `sec:`, `security:` = maintenance.
+3. **Jira issue type** once Jira is connected (when a PR links to a Jira key).
+4. **Simulated fallback** (pilot overlay): anything still unknown is assigned maintenance with probability
+   `overlay.maintenance_share` (default 0.4), otherwise new, using a fixed seed so it is stable per PR.
+   These items are flagged `simulated` and counted in the dashboard banner.
+
+Many real PRs carry neither label nor prefix, so with the overlay on, a large part of the split is simulated.
+It becomes real when teams label PRs or Jira supplies the type; set `overlay.enabled: false` to show
+unclassified work as `unknown` instead of simulating it.
+
+## How estimates are used
+- **Allocation does not use estimates yet.** A PR weighs `log2(2 + changed lines)` (capped at 10), a substantive
+  review 0.25 of its PR; Jira issues weigh `jira_weight` (0.5) against PRs once Jira is connected.
+- **GitHub has no estimate in the pilot.** About 25% of PRs get a simulated estimate (1, 3, 8 by size band S/M/L,
+  flagged `simulated`) so the estimate-coverage check and panels can be exercised.
+- **Real estimates** come from Jira, read according to the team's `estimation.method` (points, tshirt, manual;
+  see the mapping repo README). The collector does not yet read estimates written in GitHub; the recommended
+  way to record them there is described in "Estimating in GitHub" in the mapping repo README.
+
 ## Adding another source
 A source returns `work_event` rows (`id, source, kind, team_id, period_start, occurred_at, weight, ...`) with
 the author already resolved to a team. See `eip/github.py` and `eip/jira.py`; GitLab, OBS and the internal
