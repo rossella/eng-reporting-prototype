@@ -1,4 +1,5 @@
-"""Generates the two provisioned Grafana dashboards (Finance, Engineering Manager). Run: python grafana/make_dashboards.py"""
+"""Generates the provisioned Grafana dashboards: Finance, Engineering (all teams) and one per team.
+Run: python grafana/make_dashboards.py [mapping-repo dir]   (teams are read from <dir>/teams/*.yaml)"""
 import json
 from pathlib import Path
 
@@ -72,36 +73,75 @@ team_var = {"name": "team", "label": "Team", "type": "query", "datasource": DS, 
             "includeAll": True, "refresh": 1,
             "query": "SELECT name AS __text, id AS __value FROM team ORDER BY 1",
             "current": {"selected": True, "text": "All", "value": "$__all"}}
-em = dash("eip-em", "Engineering Manager: team view", [
-    badge(" AND team_id IN ($team)"),
-    panel("Where the team's time goes (hours per bucket)",
-          "SELECT a.period_start AS time, b.name AS metric, SUM(a.hours) AS value FROM allocation a "
-          "JOIN bucket b ON b.id = a.target WHERE a.team_id IN ($team) AND $__timeFilter(a.period_start) "
-          "GROUP BY 1, 2 ORDER BY 1", "timeseries", 0, 0, 12, 9),
-    panel("New work vs. maintenance (hours)",
-          "SELECT period_start AS time, work_type AS metric, SUM(hours) AS value FROM allocation "
-          "WHERE team_id IN ($team) AND $__timeFilter(period_start) GROUP BY 1, 2 ORDER BY 1",
-          "timeseries", 12, 0, 12, 9),
-    panel("Median PR cycle time (hours)",
-          "SELECT period_start AS time, percentile_cont(0.5) WITHIN GROUP (ORDER BY cycle_hours) AS \"Median cycle time\" "
-          "FROM work_event WHERE kind = 'pr' AND team_id IN ($team) AND $__timeFilter(period_start) "
-          "GROUP BY 1 ORDER BY 1", "timeseries", 0, 9, 12, 8, stack=False, unit="h"),
-    panel("Hygiene: mapping, Jira keys, estimates",
-          "SELECT period_start AS time, check_name AS metric, AVG(value) AS value FROM quality_check "
-          "WHERE check_name IN ('unmapped_share', 'unknown_type_share', 'pr_jira_key_coverage', 'issue_estimate_coverage') "
-          "AND period_start IS NOT NULL AND team_id IN ($team) AND $__timeFilter(period_start) "
-          "GROUP BY 1, 2 ORDER BY 1", "timeseries", 12, 9, 12, 8, stack=False, unit="percentunit"),
-    panel("Merged PRs per month (throughput)",
-          "SELECT period_start AS time, COUNT(*) AS \"Merged PRs\" FROM work_event WHERE kind = 'pr' "
-          "AND team_id IN ($team) AND $__timeFilter(period_start) GROUP BY 1 ORDER BY 1",
-          "timeseries", 0, 17, 12, 8, stack=False),
-    panel("Work by bucket and type (selected range)",
-          "SELECT b.name AS \"Bucket\", a.work_type AS \"Type\", ROUND(SUM(a.hours)) AS \"Hours\" FROM allocation a "
-          "JOIN bucket b ON b.id = a.target WHERE a.team_id IN ($team) AND $__timeFilter(a.period_start) "
-          "GROUP BY 1, 2 ORDER BY 3 DESC", "table", 12, 17, 12, 8, fmt="table"),
-], [team_var])
+
+
+def team_panels(f, af):
+    """Engineering panels for a team filter. f filters unaliased tables, af the aliased `a` (allocation)."""
+    return [
+        badge(f" AND {f}"),
+        panel("Where the team's time goes (hours per bucket)",
+              "SELECT a.period_start AS time, b.name AS metric, SUM(a.hours) AS value FROM allocation a "
+              f"JOIN bucket b ON b.id = a.target WHERE {af} AND $__timeFilter(a.period_start) "
+              "GROUP BY 1, 2 ORDER BY 1", "timeseries", 0, 0, 12, 9),
+        panel("New work vs. maintenance (hours)",
+              "SELECT period_start AS time, work_type AS metric, SUM(hours) AS value FROM allocation "
+              f"WHERE {f} AND $__timeFilter(period_start) GROUP BY 1, 2 ORDER BY 1",
+              "timeseries", 12, 0, 12, 9),
+        panel("Median PR cycle time (hours)",
+              "SELECT period_start AS time, percentile_cont(0.5) WITHIN GROUP (ORDER BY cycle_hours) AS \"Median cycle time\" "
+              f"FROM work_event WHERE kind = 'pr' AND {f} AND $__timeFilter(period_start) "
+              "GROUP BY 1 ORDER BY 1", "timeseries", 0, 9, 12, 8, stack=False, unit="h"),
+        panel("Hygiene: mapping, Jira keys, estimates",
+              "SELECT period_start AS time, check_name AS metric, AVG(value) AS value FROM quality_check "
+              "WHERE check_name IN ('unmapped_share', 'unknown_type_share', 'pr_jira_key_coverage', 'issue_estimate_coverage') "
+              f"AND period_start IS NOT NULL AND {f} AND $__timeFilter(period_start) "
+              "GROUP BY 1, 2 ORDER BY 1", "timeseries", 12, 9, 12, 8, stack=False, unit="percentunit"),
+        panel("Merged PRs per month (throughput)",
+              "SELECT period_start AS time, COUNT(*) AS \"Merged PRs\" FROM work_event WHERE kind = 'pr' "
+              f"AND {f} AND $__timeFilter(period_start) GROUP BY 1 ORDER BY 1",
+              "timeseries", 0, 17, 12, 8, stack=False),
+        panel("Work by bucket and type (selected range)",
+              "SELECT b.name AS \"Bucket\", a.work_type AS \"Type\", ROUND(SUM(a.hours)) AS \"Hours\" FROM allocation a "
+              f"JOIN bucket b ON b.id = a.target WHERE {af} AND $__timeFilter(a.period_start) "
+              "GROUP BY 1, 2 ORDER BY 3 DESC", "table", 12, 17, 12, 8, fmt="table"),
+    ]
+
+
+# Global engineering dashboard: all teams side by side, with a team filter
+global_panels = team_panels("team_id IN ($team)", "a.team_id IN ($team)")
+global_panels.append(panel(
+    "Team comparison (selected range)",
+    "SELECT t.name AS \"Team\", COUNT(*) AS \"Merged PRs\", "
+    "ROUND(CAST(percentile_cont(0.5) WITHIN GROUP (ORDER BY w.cycle_hours) AS numeric), 1) AS \"Median cycle (h)\" "
+    "FROM work_event w JOIN team t ON t.id = w.team_id "
+    "WHERE w.kind = 'pr' AND w.team_id IN ($team) AND $__timeFilter(w.period_start) GROUP BY 1 ORDER BY 2 DESC",
+    "table", 0, 25, 24, 8, fmt="table"))
+em = dash("eip-em", "Engineering: all teams", global_panels, [team_var])
+
+
+def team_dashboard(tid, name):
+    return dash(f"eip-team-{tid}", f"Team: {name}", team_panels(f"team_id = '{tid}'", f"a.team_id = '{tid}'"))
+
+
+def load_teams():
+    import sys
+    import yaml
+    base = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).parent.parent / "mapping-repo"
+    teams_dir = base / "teams"
+    out = []
+    for f in sorted(teams_dir.glob("*.yaml")):
+        d = yaml.safe_load(f.read_text()) or {}
+        if d.get("id"):
+            out.append((d["id"], d.get("name", d["id"])))
+    return out
+
 
 OUT.mkdir(exist_ok=True)
+for old in OUT.glob("team-*.json"):
+    old.unlink()
 for name, d in (("finance", finance), ("engineering-manager", em)):
     (OUT / f"{name}.json").write_text(json.dumps(d, indent=2))
-print("dashboards written")
+teams = load_teams()
+for tid, name in teams:
+    (OUT / f"team-{tid}.json").write_text(json.dumps(team_dashboard(tid, name), indent=2))
+print(f"dashboards written: finance, engineering (all teams), {len(teams)} team dashboards")

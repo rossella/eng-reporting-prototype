@@ -1,7 +1,7 @@
 # Better reporting on engineering time: pilot (GitHub + Jira, Grafana)
 
 Team-level reporting for the Cloud Native pilot: a **Finance** dashboard (team cost split by bucket, new work vs.
-maintenance) and an **Engineering Manager** dashboard. No person-level data is stored or shown.
+maintenance), a global **Engineering** dashboard (all teams, with a team filter and comparison) and **one dashboard per team**. No person-level data is stored or shown.
 The pilot shows how the system works; numbers that depend on Jira data that does not exist yet are
 **simulated and flagged** (see below).
 
@@ -106,7 +106,7 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 export MAPPING_REPO=examples/mapping-repo           # SQLite in data/eip.db by default
 .venv/bin/python -m eip validate && .venv/bin/python -m eip demo
 .venv/bin/python -m pytest
-.venv/bin/python grafana/make_dashboards.py          # regenerate dashboards/*.json
+.venv/bin/python grafana/make_dashboards.py          # regenerate dashboards/*.json (one team-<id>.json per mapping-repo/teams/*.yaml; re-run when teams change)
 ```
 
 ## Known limits

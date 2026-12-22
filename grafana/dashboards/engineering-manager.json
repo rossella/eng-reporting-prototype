@@ -1,6 +1,6 @@
 {
   "uid": "eip-em",
-  "title": "Engineering Manager: team view",
+  "title": "Engineering: all teams",
   "schemaVersion": 39,
   "version": 1,
   "editable": true,
@@ -274,6 +274,39 @@
           "rawQuery": true,
           "editorMode": "code",
           "rawSql": "SELECT b.name AS \"Bucket\", a.work_type AS \"Type\", ROUND(SUM(a.hours)) AS \"Hours\" FROM allocation a JOIN bucket b ON b.id = a.target WHERE a.team_id IN ($team) AND $__timeFilter(a.period_start) GROUP BY 1, 2 ORDER BY 3 DESC"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 14,
+      "title": "Team comparison (selected range)",
+      "type": "table",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "eip-pg"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 29,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "eip-pg"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT t.name AS \"Team\", COUNT(*) AS \"Merged PRs\", ROUND(CAST(percentile_cont(0.5) WITHIN GROUP (ORDER BY w.cycle_hours) AS numeric), 1) AS \"Median cycle (h)\" FROM work_event w JOIN team t ON t.id = w.team_id WHERE w.kind = 'pr' AND w.team_id IN ($team) AND $__timeFilter(w.period_start) GROUP BY 1 ORDER BY 2 DESC"
         }
       ],
       "fieldConfig": {
