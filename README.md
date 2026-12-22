@@ -139,3 +139,55 @@ export MAPPING_REPO=examples/mapping-repo           # SQLite in data/eip.db by d
 - Generated or lockfile diffs are not filtered from PR size yet.
 - Authors not listed in a team's GitHub `handles` are attributed to the repo's owning team.
 - A git-URL mapping repo is cloned by `setup.sh` on the host (needs `git` there); the container only sees the local clone. The URL resolver in `eip` is untested here because this container has no `git`.
+
+## Open questions the prototype does not solve
+Decisions for the pilot steering group. The prototype works around each one (simulation or a documented
+convention) but does not answer it.
+
+**Estimation**
+- **Label-based estimates are agreed but not read yet.** Teams will estimate with labels (`size/XS`..`size/XL`,
+  `points/N`); the collector must parse them from issues and from the issues a PR closes (`Fixes #123`).
+- **Estimation is not comparable across teams:** points, T-shirt and manual hours differ. Is the estimate only used
+  to weight work inside a team (current design), or must it be comparable across teams?
+- **Estimates vs. actuals:** nothing checks whether estimates track real effort. Cycle time is the only
+  automatic measure, and it includes waiting time.
+- **Estimate coverage target:** what share of issues must be estimated, and who enforces it?
+- **Re-estimation and carry-over:** how to treat issues re-estimated, split or spanning several months.
+
+**Jira and linking**
+- **No Jira connection yet:** no credentials, and Jira is expected to be replaced. Until then Jira issue types,
+  initiatives and estimates are simulated or absent. Which tracker will be the source of truth?
+- **No reliable GitHub-to-Jira link:** the key is scanned in branch, title and body, and the expected hit rate is
+  low. Needs a rule (key required in PR title, enforced by a CI check) and an owner.
+- **Bucket for multi-product repos:** a repo serving several buckets is split by simulated shares. Needs a real
+  signal (`bucket:<id>` label, Jira initiative, or per-path rules).
+- **Initiative-to-bucket map** (`initiative_map`) is a guess until Finance and product management own it.
+
+**Work type (new vs. maintenance)**
+- **No agreed definition** of new work vs. maintenance (is a security fix or a dependency bump maintenance?).
+  Finance must confirm the definition and the label convention (`new-work` / `maintenance`).
+- **Unlabeled PRs are simulated** while the overlay is on (see "How new work vs. maintenance is decided").
+- **Work without PRs** (design, support, on-call, management) is invisible and spreads across the existing
+  shares. Is that acceptable for Finance?
+
+**Finance**
+- **Team cost is dummy** (`costs.yaml`). Finance must supply real monthly costs per team and own the file.
+- **Capacity and hours:** hours are `fte x hours_per_fte_month x share`, an allocation, not measured time.
+  Leave, part-time and shared engineers are not modelled. Will Workday be the FTE source?
+- **Unallocated cost:** is `unmapped` an accepted line, and what share is tolerable?
+- **Capitalization or audit use** is out of scope; the numbers are indicative until validated by spot checks.
+
+**Teams and data**
+- **Roster:** pilot repos and team members come from the public team list and are unverified. Teams must review
+  their own YAML files; engineers missing from `handles` are attributed to the repo owner's team.
+- **Works Council:** the data is team-level only, but the agreement for ingesting PR data, even anonymized,
+  still has to be confirmed.
+- **Other sources:** GitLab, Open Build Service and the internal build service have no collectors; how their
+  events map to teams, repos and buckets is undefined.
+- **PR size noise:** generated and lockfile diffs are not filtered.
+- **History and retention:** the pilot loads 90 days. Retention and backfill beyond that are undecided.
+
+**Platform**
+- **Not run end to end** on real Docker, Grafana, GitHub and Jira (see Known limits).
+- **Hosting, access and secrets:** where it runs, who can see which dashboards, token ownership and rotation.
+- **Power BI and Aha!** (Finance and product views) are later phases; Grafana covers both for the pilot.
