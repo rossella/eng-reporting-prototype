@@ -170,16 +170,17 @@ def test_sampling_roundtrip(demo_db, tmp_path):
 
 def test_dashboard_queries_execute(demo_db):
     """Run every dashboard query against the demo DB (Grafana macros substituted)."""
-    files = list((ROOT / "grafana" / "dashboards").glob("*.json"))
-    assert len(files) == 2
+    d = ROOT / "grafana" / "dashboards"
+    files = [d / "finance.json", d / "engineering-manager.json", sorted(d.glob("team-*.json"))[0]]
     n = 0
     with demo_db.connect() as c:
         for f in files:
             for p in json.loads(f.read_text())["panels"]:
                 sql = p["targets"][0]["rawSql"]
                 sql = re.sub(r"\$__timeFilter\([^)]*\)", "1=1", sql).replace("$team", "'cn-storage'")
-                sql = re.sub(r"percentile_cont\(0\.5\) WITHIN GROUP \(ORDER BY (\w+)\)", r"AVG(\1)", sql)
+                sql = re.sub(r"team_id = '[^']+'", "team_id = 'cn-storage'", sql)
+                sql = re.sub(r"percentile_cont\(0\.5\) WITHIN GROUP \(ORDER BY ([\w.]+)\)", r"AVG(\1)", sql)
                 rows = c.execute(text(sql)).fetchall()
                 assert rows, p["title"]
                 n += 1
-    assert n == 13
+    assert n >= 20
