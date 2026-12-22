@@ -22,4 +22,8 @@ path=${MAPPING_REPO_PATH:-$(grep -E '^MAPPING_REPO_PATH=' .env | tail -1 | cut -
 if [ "${MAPPING_PULL:-1}" = 1 ] && [ "$1" != demo ] && [ -n "$path" ] && [ -d "$path/.git" ] && command -v git >/dev/null; then
   git -C "$path" pull -q --ff-only 2>/dev/null || echo "warning: could not update the mapping repo, using the current checkout" >&2
 fi
+if [ "$1" = demo ]; then
+  ./confirm-replace.sh demo || exit 1
+  set -- "$@" --yes
+fi
 exec docker compose run --rm -T eip "$@"

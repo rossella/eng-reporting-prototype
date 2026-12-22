@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # One-time (and idempotent) setup on a Linux VM with Docker + Compose.
 #   ./setup.sh           interactive: asks only for file paths, never for secret values
-#   ./setup.sh --demo    also load synthetic demo data (no token needed)
+#   ./setup.sh --demo    also load synthetic demo data (no token needed); replaces stored data after a warning + backup
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -76,6 +76,7 @@ docker compose build eip
 say "Starting Postgres and Grafana"
 docker compose up -d --wait postgres grafana
 if [ "$DEMO" = 1 ]; then
+  ./confirm-replace.sh demo
   say "Loading synthetic demo data"
   docker compose run --rm -T eip demo --yes
 else

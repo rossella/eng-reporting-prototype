@@ -44,6 +44,9 @@ Everything is stored in Postgres (Docker volume `pgdata`), and Grafana reads it 
 - On another machine: `./setup.sh`, then `./db-import.sh <file>`. Grafana shows the imported data right away;
   the dashboards come from the repo, so there is nothing else to copy. Copy `.env` only if you want the same
   passwords; the token and mapping repo are only needed to ingest again.
+- **Before anything that replaces stored data** (`./run.sh demo`, `./setup.sh --demo`, `./db-import.sh`) a warning shows the
+  number of events, asks for confirmation (`YES=1` in scripts) and saves `backups/before-<step>-<timestamp>.sql.gz`.
+  Restore it with `./db-import.sh`. `docker compose down -v` is not guarded: export first.
 - The volume survives restarts and `docker compose down`, but not `docker compose down -v`.
 
 `cron.example` shows a nightly run. The mapping repo is pulled before each run (`MAPPING_PULL=0` to skip).
