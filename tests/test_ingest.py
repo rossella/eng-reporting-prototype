@@ -281,3 +281,24 @@ def test_static_rule_wins_over_jira_link_and_estimates_normalise():
     s = cfg.settings
     assert normalize_estimate("m", "tshirt", s) == 3.0 and normalize_estimate("XXL", "tshirt", s) is None
     assert normalize_estimate(5, "points", s) == 5.0 and normalize_estimate("x", "manual", s) is None
+
+
+def test_info_and_migrate_from_sqlite(tmp_path, capsys, monkeypatch):
+    src = tmp_path / "old.db"
+    monkeypatch.setenv("EIP_DATABASE_URL", f"sqlite:///{src}")
+    assert cli.main(["demo"]) == 0
+    capsys.readouterr()
+    assert cli.main(["info", "--from-file", str(src)]) == 0
+    out = capsys.readouterr().out
+    assert "DEMO data" in out and "github/pr" in out
+
+    dst = tmp_path / "new.db"
+    monkeypatch.setenv("EIP_DATABASE_URL", f"sqlite:///{dst}")
+    assert cli.main(["migrate", "--from-file", str(src)]) == 0
+    assert cli.main(["migrate", "--from-file", str(src)]) == 0  # repeatable, no duplicates
+    capsys.readouterr()
+    cli.main(["info"])
+    n_dst = int(capsys.readouterr().out.split("work events: ")[1].split()[0])
+    with get_engine(f"sqlite:///{src}").connect() as c:
+        assert n_dst == c.execute(select(func.count()).select_from(work_event)).scalar()
+    assert cli.main(["migrate", "--from-file", str(tmp_path / "missing.db")]) == 2

@@ -48,6 +48,7 @@ services:
       - ${GITHUB_TOKEN_FILE:-/dev/null}:/run/secrets/github_token:ro
       - ${JIRA_CREDENTIALS_FILE:-/dev/null}:/run/secrets/jira:ro
       - ${MAPPING_REPO_PATH:-./examples/mapping-repo}:/mapping:ro
+      - ./data:/data:ro   # local SQLite file for `./run.sh migrate`
 
 volumes:
   pgdata:

@@ -11,7 +11,7 @@ from datetime import date, datetime, timedelta
 
 from sqlalchemy import delete, func, select
 
-from . import sampling, secrets
+from . import dbtools, sampling, secrets
 from .allocate import run_allocation
 from .classify import classify
 from .config import load_config, resolve_mapping_dir, validate
@@ -111,7 +111,8 @@ def _clients(a):
 def main(argv=None):
     p = argparse.ArgumentParser(prog="eip")
     p.add_argument("cmd", choices=["validate", "ingest", "translate", "all", "demo", "classify", "allocate",
-                                   "quality", "sample-draw", "sample-score"])
+                                   "quality", "sample-draw", "sample-score", "info", "migrate"])
+    p.add_argument("--from-file", help="info/migrate: a local SQLite file (default data/eip.db)")
     p.add_argument("--since", type=d)
     p.add_argument("--until", type=d)
     p.add_argument("--days", type=int, default=90, help="window length when --since is not given")
@@ -122,6 +123,21 @@ def main(argv=None):
     p.add_argument("--file", default="data/sample.csv")
     p.add_argument("--yes", action="store_true", help="demo: confirm replacing all stored data")
     a = p.parse_args(argv)
+    if a.cmd in ("info", "migrate"):
+        try:
+            src = dbtools.sqlite_engine(a.from_file or dbtools.default_sqlite_file()) if (
+                a.cmd == "migrate" or a.from_file) else None
+            if a.cmd == "info":
+                print("\n".join(dbtools.info(src or get_engine(), a.from_file or dbtools.target_label())))
+                return 0
+            n, missing = dbtools.migrate(src)
+        except (ValueError, OSError) as e:
+            print(f"error: {e}")
+            return 2
+        print(f"copied {n} work events into {dbtools.target_label()}; next: ./run.sh translate")
+        if missing:
+            print(f"note: the file predates columns {missing}; they are empty until the next ingest")
+        return 0
     try:
         cfg = load_config(EXAMPLE_MAPPING if a.cmd == "demo" else resolve_mapping_dir())
     except (ValueError, OSError) as e:

@@ -9,6 +9,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 [ -f .env ] || { echo "error: .env missing; run ./setup.sh first" >&2; exit 1; }
+mkdir -p data   # mounted read-only into the container for `migrate`
 [ $# -gt 0 ] || { sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'; exit 1; }
 
 # A local MAPPING_REPO is re-resolved on every run, so a stale MAPPING_REPO_PATH in .env cannot be mounted

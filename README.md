@@ -38,6 +38,16 @@ No tokens yet? `./setup.sh --demo` loads synthetic data into the same dashboards
 | `./run.sh all` | ingest, then translate |
 | `./run.sh demo --yes` | replace stored data with synthetic demo data |
 
+## Data from a local (non-Docker) run
+A local run (`python -m eip ...`) stores into the SQLite file `data/eip.db`, which Grafana cannot read. Copy it first, then load it:
+```
+mkdir -p backups && cp -p data/eip.db backups/eip-sqlite-$(date +%Y%m%d).db
+./run.sh info --from-file /data/eip.db      # what is in it; says whether it is real or demo data
+./run.sh migrate --from-file /data/eip.db   # copies the events into Postgres (same ids are replaced, nothing else is deleted)
+./run.sh translate                          # rebuilds what Grafana reads
+```
+`./run.sh info` without a file describes the Postgres database.
+
 ## Keep or move the data
 Everything is stored in Postgres (Docker volume `pgdata`), and Grafana reads it from there.
 - `./db-export.sh` writes `backups/eip-<timestamp>.sql.gz` (team-level data only).
