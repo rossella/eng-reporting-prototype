@@ -1,0 +1,7 @@
+# Fixed loaded team cost per month. Owned by Finance (aggregate per team, no individual data).
+# DUMMY values until Finance provides the real ones. overrides: per-month exceptions.
+currency: EUR
+teams:
+  cn-platform: {monthly_cost: 62000}
+  cn-provisioning: {monthly_cost: 90000}
+  cn-storage: {monthly_cost: 75000, overrides: {2026-03: 80000}}

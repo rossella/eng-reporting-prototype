@@ -1,0 +1,20 @@
+# Weights and thresholds. Defaults live in eip/config.py.
+hours_per_fte_month: 140
+min_team_size: 3
+jira_weight: 0.5      # blend of Jira share vs PR/review share
+review_weight: 0.25   # a review counts this much of the PR it reviews
+jira:
+  estimate_field: customfield_10016   # story points; adjust per Jira instance
+  work_type_field: customfield_10200  # single-select: New work | Maintenance
+# Pilot only: Jira has no buckets and is not linked to GitHub yet. When enabled, items without a real
+# classification get a deterministic, flagged (simulated) bucket / work type / estimate.
+overlay:
+  enabled: true
+  seed: 42
+  maintenance_share: 0.4   # share of unclassified work assigned 'maintenance'
+  estimate_sample: 0.25    # share of PRs given a simulated estimate
+# GitHub-to-Jira linking, used by teams with bucket_mapping.mode jira_link (and the optional bucket label)
+linking:
+  scan: [branch, title, body]          # where to look for a Jira key
+  key_pattern: '\b([A-Z][A-Z0-9_]+-\d+)\b'
+  bucket_label_prefix: "bucket:"       # a GitHub label like bucket:rancher assigns the bucket directly ("" disables)

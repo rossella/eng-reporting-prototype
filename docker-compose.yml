@@ -1,0 +1,54 @@
+# Postgres + Grafana run continuously; `eip` is a one-shot tool: ./run.sh ingest | translate | all
+services:
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: eip
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run ./setup.sh first}
+      POSTGRES_DB: eip
+    ports: ["127.0.0.1:5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U eip -d eip"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  grafana:
+    image: grafana/grafana-oss:11.2.0
+    restart: unless-stopped
+    depends_on:
+      postgres: {condition: service_healthy}
+    ports: ["3000:3000"]
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?run ./setup.sh first}
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana:/var/lib/grafana
+
+  eip:
+    build: .
+    profiles: ["tools"]
+    user: "${EIP_UID:-1000}:${EIP_GID:-1000}"
+    depends_on:
+      postgres: {condition: service_healthy}
+    environment:
+      EIP_DATABASE_URL: postgresql+psycopg://eip:${POSTGRES_PASSWORD}@postgres:5432/eip
+      MAPPING_REPO: /mapping
+      GITHUB_TOKEN_FILE: /run/secrets/github_token
+      JIRA_CREDENTIALS_FILE: ${JIRA_IN_CONTAINER:-}
+      JIRA_BASE_URL: ${JIRA_BASE_URL:-}
+    volumes:
+      # Secrets and the mapping repo are mounted read-only from paths on the host.
+      - ${GITHUB_TOKEN_FILE:-/dev/null}:/run/secrets/github_token:ro
+      - ${JIRA_CREDENTIALS_FILE:-/dev/null}:/run/secrets/jira:ro
+      - ${MAPPING_REPO_PATH:-./examples/mapping-repo}:/mapping:ro
+
+volumes:
+  pgdata:
+  grafana:

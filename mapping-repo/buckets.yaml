@@ -1,0 +1,11 @@
+# Finance buckets (owned by Finance/PM), Jira initiative -> bucket, pool split keys.
+buckets:
+- {id: rancher, name: Rancher, group: Cloud Native, kind: product}
+- {id: virtualization, name: Virtualization, group: Cloud Native, kind: product}
+- {id: cn-lts, name: Cloud Native LTS, group: Cloud Native, kind: product}
+- {id: suse-ai, name: SUSE AI, group: Cloud Native, kind: product}
+- {id: pool-appcatalog, name: App Catalog, group: Shared Pool, kind: pool}
+- {id: pool-build, name: Build, group: Shared Pool, kind: pool}
+- {id: pool-security, name: Security, group: Shared Pool, kind: pool}
+- {id: pool-sustaining, name: Sustaining, group: Shared Pool, kind: pool}
+initiative_map: {}

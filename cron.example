@@ -1,0 +1,3 @@
+# Nightly ingestion and translation. Install with `crontab -e`; adjust the install path.
+# Ingestion alone (e.g. more often): replace `all` with `ingest`, and run `translate` before dashboards are read.
+0 3 * * * cd /opt/eip && mkdir -p logs && ./run.sh all --days 90 >> logs/eip.log 2>&1

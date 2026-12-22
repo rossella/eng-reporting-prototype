@@ -1,0 +1,13 @@
+.venv/
+data/
+__pycache__/
+*.pyc
+config/roster.yaml
+.env
+/.mapping-clone/
+logs/
+backups/
+# Team files hold GitHub handles of real people: keep them out of this repo
+/mapping-repo/teams/*.yaml
+*.key
+*.pem

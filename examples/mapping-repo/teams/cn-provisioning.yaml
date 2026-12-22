@@ -1,0 +1,12 @@
+id: cn-provisioning
+name: CN Provisioning
+fte: 6
+estimation: {method: points}
+tools:
+- tool: github
+  handles: [alice-cp, bob-cp, carol-cp, dan-cp]
+  repos: [example-org/fleet]
+bucket_mapping:
+  mode: jira_link
+  fallback: rancher
+  jira_projects: [ENGCP]

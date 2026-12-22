@@ -1,0 +1,12 @@
+id: cn-storage
+name: CN Storage
+fte: 5
+estimation: {method: points}
+tools:
+- tool: github
+  handles: [erin-cs, frank-cs, gina-cs]
+  repos: [example-org/longhorn]
+bucket_mapping:
+  mode: jira_link
+  fallback: virtualization
+  jira_projects: [ENGCS]

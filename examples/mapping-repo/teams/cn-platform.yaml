@@ -1,0 +1,12 @@
+id: cn-platform
+name: CN Platform
+fte: 4
+estimation: {method: points}
+tools:
+- tool: github
+  handles: [hank-pl, ivy-pl, jack-pl]
+  repos: [example-org/charts]
+bucket_mapping:
+  mode: static
+  target: pool-appcatalog
+  jira_projects: [ENGCL]

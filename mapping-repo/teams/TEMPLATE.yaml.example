@@ -1,0 +1,29 @@
+# Copy to teams/<team-id>.yaml (the file name must equal `id`). Owned by the team; changed by pull request.
+id: my-team
+name: My Team
+fte: 5                       # capacity used for hours; dummy is fine for the pilot
+# cost is not set here: Finance maintains it for all teams in costs.yaml
+
+# How this team estimates work (see README): points | tshirt | manual
+estimation: {method: points}
+
+# One entry per tool the team uses. handles = the team's people in that tool, used only to resolve a team
+# in memory; never stored or shown. repos = what the team owns in that tool.
+tools:
+  - tool: github
+    handles: [handle-1, handle-2]
+    repos: [your-org/your-repo]
+  # - tool: bugzilla          # other tools: handles are kept for future connectors
+  #   handles: [person@example.com]
+
+# How work is mapped to a Finance bucket (see README): static | jira_link
+bucket_mapping:
+  mode: static
+  target: rancher            # bucket id from buckets.yaml
+  # repos: {your-org/other-repo: virtualization}   # optional per-repo override
+  # jira_projects: [ENGX]    # optional: also collect resolved Jira issues for effort and cycle time
+
+# bucket_mapping:            # alternative: dynamic mapping through the linked Jira ticket
+#   mode: jira_link
+#   jira_projects: [ENGX]    # Jira projects whose tickets are linked from the team's GitHub issues/PRs
+#   fallback: rancher        # bucket for items without a usable link; omit to report them as unmapped
