@@ -105,6 +105,9 @@ def load_config(config_dir=None) -> Config:
     settings = {**DEFAULT_SETTINGS, **s}
     for k in ("jira", "overlay", "linking"):
         settings[k] = {**DEFAULT_SETTINGS[k], **(s.get(k) or {})}
+    for required in ("buckets.yaml", "costs.yaml", "teams"):
+        if not (d / required).exists():
+            raise ValueError(f"mapping repo {d} has no {required}: expected buckets.yaml, costs.yaml and teams/*.yaml")
     buckets_doc = _load(d / "buckets.yaml")
     buckets = {b["id"]: Bucket(b["id"], b["name"], b["group"], b["kind"]) for b in buckets_doc.get("buckets", [])}
     costs_doc = _load(d / "costs.yaml")
